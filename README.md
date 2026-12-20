@@ -1,70 +1,70 @@
-# WingsTrack — Integrated Phase 1 + Phase 2 + Phase 3
+# WingsTrack
 
 **Intelligent Baggage Connection & Tracking System**
 
-This release combines the Light Operations dashboard, secure user access and administration, and the first baggage-handling workflow in one FastAPI application. All application files stay in the repository root and are deployed as one Render Web Service. No `backend/` or `frontend/` folders and no `render.yaml` are required.
+WingsTrack is a single-application baggage connection monitoring and handling prototype. The dashboard, user security, administration, and baggage workflow run together in one FastAPI service. All three application files are kept in the repository root.
 
-## Included features
+## Main capabilities
 
-### Phase 1 — Light Operations
-- Responsive light-theme operations dashboard.
-- Baggage list, search, risk and status filters.
-- Connection risk alerts, prioritisation and recalculation.
-- Flight schedule, scan activity and overview KPIs.
+- Live-style operations dashboard with baggage search, status and risk filters, connection alerts, flight schedule, scan activity, and key metrics.
+- Risk recalculation, baggage prioritisation, and alert resolution.
+- Secure login using PBKDF2-HMAC-SHA256 password hashing and signed 12-hour bearer tokens.
+- Admin, Supervisor, and Operator roles with role-based permissions.
+- Admin user management and audit log.
+- Baggage registration and QR-code generation.
+- Camera-based QR/barcode scanning when supported by the browser and HTTPS camera permissions; manual tag entry is also available.
+- Onward-flight assignment, transfer confirmation, aircraft-loading verification, and timestamped baggage history.
+- PostgreSQL persistence through `DATABASE_URL`; SQLite is used only when no database URL is configured, for local development.
 
-### Phase 2 — Security and administration
-- PBKDF2-HMAC-SHA256 password hashing.
-- Signed, 12-hour bearer tokens; active account is checked on each API request.
-- Admin, Supervisor and Operator roles.
-- Admin user creation, role selection, account enable/disable and user listing.
-- Admin audit-log page and API for successful write operations.
-- PostgreSQL persistence when `DATABASE_URL` is set; SQLite is used only for isolated local development/tests.
+## Repository structure
 
-### Phase 3 — Baggage operations
-- Bag registration and QR-code generation.
-- Camera-based QR/barcode scanning where the browser supports `BarcodeDetector` and camera access over HTTPS; manual tag entry remains available.
-- Onward-flight assignment.
-- Transfer confirmation and loading verification.
-- Timestamped bag history timeline, including scan events and operational milestones.
-- The workflow is embedded in the existing dashboard; selecting a navigation task highlights its section without opening a separate application page or stopping dashboard refresh.
+Keep these files together in the repository root:
 
-## Roles
-- **Admin:** all operations, user management and audit logs.
-- **Supervisor:** operational actions, risk recalculation, alert resolution and bag prioritisation; no user administration or audit-log access.
-- **Operator:** routine bag registration, scanning, flight assignment, transfer confirmation, loading verification and read-only operational views.
+- `main.py`
+- `requirements.txt`
+- `README.md`
 
-## Render deployment — one Web Service
+## Deploy on Render
 
-1. Create or use one managed PostgreSQL database in Render.
-2. Keep the existing GitHub repository and put `main.py`, `requirements.txt`, and `README.md` in its root.
-3. In the existing Render Web Service, set **Auto-Deploy to No** while preparing the release. Do not deploy until the database and environment are configured and you are ready to replace the current service version.
-4. Add these environment variables to the Web Service:
-   - `DATABASE_URL`: the Render PostgreSQL **Internal Database URL**.
-   - `SECRET_KEY`: a randomly generated secret of at least 32 characters.
-   - `ADMIN_USERNAME`: initial administrator username.
-   - `ADMIN_PASSWORD`: initial administrator password, at least 12 characters.
-5. Use these settings:
-   - Runtime: Python 3
-   - Root Directory: leave blank
-   - Build Command: `pip install -r requirements.txt`
-   - Start Command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
-   - Health Check Path: `/health`
-6. Deploy manually when ready. Keep secrets out of GitHub; never commit `.env` files.
+Create one Python Web Service connected to the GitHub repository and one managed PostgreSQL database. Use the PostgreSQL **Internal Database URL** in the Web Service when both services are in the same Render region.
 
-The first Admin account is created only when the configured username does not already exist. Changing `ADMIN_PASSWORD` later does not reset an existing account password. Store the initial credentials securely.
+### Environment variables
 
-## API additions
+Set these on the Web Service (do not put secrets in GitHub):
 
-- `POST /api/bags/{bag_tag}/assign-flight` — JSON: `{"flight_no":"ET302"}`
-- `POST /api/bags/{bag_tag}/transfer-confirm` — JSON: `{"location":"Transfer Area","note":"Transfer confirmed"}`
-- `POST /api/bags/{bag_tag}/loading-verify` — JSON: `{"location":"Aircraft Loading","note":"Loading verified"}`
-- `GET /api/bags/{bag_tag}/history` — returns bag details and ordered event timeline.
-- `GET /api/bags/{bag_tag}/qr` — returns an SVG QR code containing the bag tag.
+- `DATABASE_URL` — Render PostgreSQL Internal Database URL.
+- `SECRET_KEY` — randomly generated secret with at least 32 characters.
+- `ADMIN_USERNAME` — username for the initial administrator.
+- `ADMIN_PASSWORD` — initial administrator password with at least 12 characters.
 
-All `/api/*` routes except login require a bearer token. `/health` and the HTML shell are public; the dashboard itself requires login.
+The initial Admin account is created only if that username does not already exist. Changing `ADMIN_PASSWORD` later does not change an existing account's password.
 
-## Verification and limitations
+### Render settings
 
-The isolated test suite covers Python compilation, JavaScript syntax, health and dashboard responses, authentication, invalid credentials, role permissions, Admin user management, audit logs, bag registration, duplicate handling, QR generation, flight assignment, transfer confirmation, loading verification, and bag history. These tests were run with an isolated SQLite database. A live PostgreSQL server was not available in this test environment, so PostgreSQL connectivity and migration behavior still need to be confirmed against the Render database before production deployment.
+- Runtime: Python 3
+- Root Directory: leave blank
+- Build Command: `pip install -r requirements.txt`
+- Start Command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+- Health Check Path: `/health`
 
-This is a prototype with seeded demonstration flights and baggage records. It is **not connected** to Ethiopian Airlines, airport scanners, passenger manifests, live flight feeds, baggage reconciliation systems or interline baggage networks. Those integrations require authorized airline/airport APIs, credentials, agreements and operational testing. Production use also requires security review, backups, monitoring, password reset/rotation, rate limiting and formal access-control procedures.
+Deploy the latest commit after confirming the files and environment variables. Keep `.env` files and credentials out of the repository.
+
+## Main API routes
+
+- `GET /health` — service health check.
+- `POST /api/auth/login` — login and bearer-token issue.
+- `GET /api/overview` — dashboard metrics.
+- `GET /api/bags` and `POST /api/bags` — list and register baggage.
+- `POST /api/bags/{bag_tag}/assign-flight` — assign an onward flight.
+- `POST /api/bags/{bag_tag}/transfer-confirm` — confirm transfer handling.
+- `POST /api/bags/{bag_tag}/loading-verify` — verify aircraft loading.
+- `GET /api/bags/{bag_tag}/history` — baggage event history.
+- `GET /api/bags/{bag_tag}/qr` — QR code as SVG.
+- `GET /api/users`, `POST /api/users`, `PATCH /api/users/{user_id}/active` — administrator user management.
+- `GET /api/audit` — administrator audit log.
+
+All `/api/*` routes other than login require a bearer token. The HTML dashboard shell and `/health` are public; dashboard data requires login.
+
+## Prototype scope and limitations
+
+The application contains demonstration flight and baggage records. It is not connected to Ethiopian Airlines, SITA, airport scanners, passenger manifests, live flight feeds, baggage reconciliation systems, or interline baggage networks. Real integrations require authorized APIs, credentials, agreements, and operational testing. Before production use, complete a security review and establish database backups, monitoring, password reset and rotation, rate limiting, and operational access-control procedures.
