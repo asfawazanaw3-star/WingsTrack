@@ -1,4 +1,4 @@
-# WingsTrack
+# WingsTrack — Integrated Phase 1 + Phase 2 + Phase 3
 
 **Intelligent Baggage Connection & Tracking System**
 
@@ -14,7 +14,7 @@ WingsTrack is a single-application baggage connection monitoring and handling pr
 - Baggage registration and QR-code generation.
 - Camera-based QR/barcode scanning when supported by the browser and HTTPS camera permissions; manual tag entry is also available.
 - Onward-flight assignment, transfer confirmation, aircraft-loading verification, and timestamped baggage history.
-- PostgreSQL persistence through `DATABASE_URL`; SQLite is used only when no database URL is configured, for local development.
+- PostgreSQL persistence through `DATABASE_URL`. If `DATABASE_URL` is absent, the app falls back to a local SQLite file; that fallback is for local development only and is not durable on Render restarts or redeploys.
 
 ## Repository structure
 
@@ -37,7 +37,7 @@ Set these on the Web Service (do not put secrets in GitHub):
 - `ADMIN_USERNAME` — username for the initial administrator.
 - `ADMIN_PASSWORD` — initial administrator password with at least 12 characters.
 
-The initial Admin account is created only if that username does not already exist. Changing `ADMIN_PASSWORD` later does not change an existing account's password.
+The initial Admin account is created only if that username does not already exist. The application refuses to start if there is no active Admin account, or if `SECRET_KEY` is shorter than 32 characters. `ADMIN_PASSWORD` must contain at least 12 characters when bootstrapping the first Admin. Changing `ADMIN_PASSWORD` later does not change an existing account's password.
 
 ### Render settings
 
@@ -68,3 +68,8 @@ All `/api/*` routes other than login require a bearer token. The HTML dashboard 
 ## Prototype scope and limitations
 
 The application contains demonstration flight and baggage records. It is not connected to Ethiopian Airlines, SITA, airport scanners, passenger manifests, live flight feeds, baggage reconciliation systems, or interline baggage networks. Real integrations require authorized APIs, credentials, agreements, and operational testing. Before production use, complete a security review and establish database backups, monitoring, password reset and rotation, rate limiting, and operational access-control procedures.
+
+
+## Verification notes
+
+The integrated source was checked for Python syntax, JavaScript syntax, ZIP integrity, application startup with a local SQLite test database, login and role permissions, baggage registration, duplicate-tag handling, flight assignment, transfer confirmation, loading verification, history, QR generation, scans, and audit logging. These checks passed. A live connection to the Render PostgreSQL database was not available during this review, so PostgreSQL connectivity must still be confirmed on Render.

@@ -22,7 +22,7 @@ DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 SECRET_KEY = os.getenv("SECRET_KEY", "")
 TOKEN_TTL = 12 * 60 * 60
 
-app = FastAPI(title="WingsTrack", version="1.0.0", description="Intelligent Baggage Connection & Tracking System")
+app = FastAPI(title="WingsTrack", version="3.0.0", description="Intelligent Baggage Connection & Tracking System")
 
 class CompatRow(dict):
     def __getitem__(self, key):
@@ -195,7 +195,15 @@ def init_db():
 def startup():
     if len(SECRET_KEY) < 32:
         raise RuntimeError("SECRET_KEY must be configured and contain at least 32 characters")
+    admin_name = os.getenv("ADMIN_USERNAME", "").strip()
+    admin_password = os.getenv("ADMIN_PASSWORD", "")
+    if admin_name and admin_password and len(admin_password) < 12:
+        raise RuntimeError("ADMIN_PASSWORD must contain at least 12 characters")
     init_db()
+    with db() as con:
+        active_admin = con.execute("SELECT id FROM users WHERE role='Admin' AND active=1 LIMIT 1").fetchone()
+    if not active_admin:
+        raise RuntimeError("No active Admin account exists. Set ADMIN_USERNAME and ADMIN_PASSWORD (at least 12 characters) to create the first administrator.")
 
 @app.middleware("http")
 async def authenticate_and_audit(request: Request, call_next):
