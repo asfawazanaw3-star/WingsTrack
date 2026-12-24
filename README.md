@@ -203,3 +203,21 @@ Local verification covers Python compilation, embedded JavaScript syntax, SQLite
 ### Verification boundary
 
 The health endpoint is verified locally with SQLite and simulated database failure. A real Render PostgreSQL connectivity, migration, backup, and restore test still requires a separate PostgreSQL test database and has not been claimed as completed.
+
+## Version 3.9.0 — simpler airport-operations workspace
+
+This release keeps the single-service, root-only deployment and adds a simpler employee landing view:
+
+- Four plain-language measures: Total Bags, On Track (LOW risk), At Risk (HIGH + MEDIUM), and Flights Today (UTC).
+- Quick actions for Scan a Bag, Find a Bag, Flight Information, and Risk Alerts.
+- Clear priority queue showing the connection risk, remaining buffer, reason, and recommended next action.
+- Role-specific access remains in place: Operators focus on assigned work; Supervisors handle operational exceptions and MCT rules; Admins manage accounts and audit records.
+- Existing guided bag handling, QR/barcode scanning, local offline scan queue, bag journey timeline, duplicate scan protection, MCT rules, database readiness check, sign-out/session revocation, and verified-email account recovery are retained.
+
+### Operational and integration boundaries
+
+The camera scanner requires a supported browser, HTTPS, and camera permission. Offline scan events are stored in that browser's local storage until synchronization; clearing browser data can remove pending unsynchronized scans. The app still uses its own recorded flight/bag data and is not connected to Ethiopian Airlines, SITA, airport scanners, passenger manifests, live flight feeds, or interline baggage networks. Do not use it as a certified live airport handling system until authorized integrations, security review, operational validation, and backup/monitoring procedures are completed.
+
+### Version 3.9.0 verification
+
+The release was checked with Python compilation and JavaScript syntax validation. Local SQLite integration checks covered service health, Admin login, baggage registration, scan creation, duplicate scan idempotency, overview/bag/flight endpoints, logout, and rejection of a revoked session. These are local SQLite checks; they do not certify the Render PostgreSQL deployment. No production database or live website was changed by preparing this archive.
