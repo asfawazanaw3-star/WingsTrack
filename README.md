@@ -1,75 +1,148 @@
-# WingsTrack — Integrated Phase 1 + Phase 2 + Phase 3
-
+# WingsTrack
 **Intelligent Baggage Connection & Tracking System**
 
-WingsTrack is a single-application baggage connection monitoring and handling prototype. The dashboard, user security, administration, and baggage workflow run together in one FastAPI service. All three application files are kept in the repository root.
+WingsTrack is a unified FastAPI baggage-connection operations prototype with a light operations dashboard, role-based access, baggage workflow, flight schedule management, audit history, and PostgreSQL persistence.
 
-## Main capabilities
-
-- Live-style operations dashboard with baggage search, status and risk filters, connection alerts, flight schedule, scan activity, and key metrics.
-- Risk recalculation, baggage prioritisation, and alert resolution.
-- Secure login using PBKDF2-HMAC-SHA256 password hashing and signed 12-hour bearer tokens.
-- Admin, Supervisor, and Operator roles with role-based permissions.
-- Admin user management and audit log.
-- Baggage registration and QR-code generation.
-- Camera-based QR/barcode scanning when supported by the browser and HTTPS camera permissions; manual tag entry is also available.
-- Onward-flight assignment, transfer confirmation, aircraft-loading verification, and timestamped baggage history.
-- PostgreSQL persistence through `DATABASE_URL`. If `DATABASE_URL` is absent, the app falls back to a local SQLite file; that fallback is for local development only and is not durable on Render restarts or redeploys.
-
-## Repository structure
-
-Keep these files together in the repository root:
-
+## Repository layout
+Keep these three files together in the single GitHub repository root:
 - `main.py`
 - `requirements.txt`
 - `README.md`
 
-## Deploy on Render
+No frontend/backend subfolders and no `render.yaml` are required.
 
-Create one Python Web Service connected to the GitHub repository and one managed PostgreSQL database. Use the PostgreSQL **Internal Database URL** in the Web Service when both services are in the same Render region.
+## Included capabilities
+- Light Operations dashboard and existing baggage monitoring workflow.
+- Admin, Supervisor, Operator role checks.
+- PBKDF2-HMAC-SHA256 password hashing.
+- Signed 12-hour bearer tokens with server-side session records, logout, logout-all, and revocation.
+- Login throttling (in-process; see production hardening below).
+- Password change and administrator password reset; password reset revokes existing sessions.
+- Actor-aware baggage history and write-operation audit logs.
+- Flight create, update, list, and guarded delete APIs.
+- Risk calculation using the earlier of the bag connection deadline and onward-flight departure.
+- PostgreSQL connection pooling when `DATABASE_URL` is configured.
+- Additive schema migration tracking and indexes for upgrades from earlier schemas.
+- QR generation as SVG.
+- Offline scan synchronization endpoint with event IDs for retry-safe deduplication.
+- CORS allowlist and standard security response headers.
+- `/health` database readiness check.
 
-### Environment variables
+## Render deployment
+Use one Render Python Web Service and one managed PostgreSQL database. Put all application files in the repository root.
 
-Set these on the Web Service (do not put secrets in GitHub):
+**Build command**
+```bash
+pip install -r requirements.txt
+```
 
-- `DATABASE_URL` — Render PostgreSQL Internal Database URL.
-- `SECRET_KEY` — randomly generated secret with at least 32 characters.
-- `ADMIN_USERNAME` — username for the initial administrator.
-- `ADMIN_PASSWORD` — initial administrator password with at least 12 characters.
+**Start command**
+```bash
+uvicorn main:app --host 0.0.0.0 --port $PORT
+```
 
-The initial Admin account is created only if that username does not already exist. The application refuses to start if there is no active Admin account, or if `SECRET_KEY` is shorter than 32 characters. `ADMIN_PASSWORD` must contain at least 12 characters when bootstrapping the first Admin. Changing `ADMIN_PASSWORD` later does not change an existing account's password.
+**Health check path**
+```text
+/health
+```
 
-### Render settings
+**Environment variables**
+| Key | Value |
+|---|---|
+| `DATABASE_URL` | Render PostgreSQL Internal Database URL |
+| `SECRET_KEY` | Random secret of at least 32 characters |
+| `ADMIN_USERNAME` | Initial administrator username (first setup only) |
+| `ADMIN_PASSWORD` | Initial administrator password, at least 12 characters |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated exact trusted origins; leave unset if dashboard and API share this origin |
+| `DB_POOL_MAX_SIZE` | Optional; defaults to 10 |
+| `TOKEN_TTL_SECONDS` | Optional; defaults to 43200 (12 hours) |
 
-- Runtime: Python 3
-- Root Directory: leave blank
-- Build Command: `pip install -r requirements.txt`
-- Start Command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
-- Health Check Path: `/health`
+Do not commit `.env`, database URLs, passwords, API keys, or other secrets. Use Render's generated secret facility for `SECRET_KEY`. Use the database's **Internal Database URL** when the web service and database are in the same Render region.
 
-Deploy the latest commit after confirming the files and environment variables. Keep `.env` files and credentials out of the repository.
+The first active Admin is bootstrapped from `ADMIN_USERNAME` and `ADMIN_PASSWORD`. Once an active Admin exists in the database, these two variables are no longer required for subsequent starts. Changing `ADMIN_PASSWORD` does not reset an existing user's password; use the Admin reset endpoint instead.
 
-## Main API routes
+## API reference
 
-- `GET /health` — service health check.
-- `POST /api/auth/login` — login and bearer-token issue.
-- `GET /api/overview` — dashboard metrics.
-- `GET /api/bags` and `POST /api/bags` — list and register baggage.
-- `POST /api/bags/{bag_tag}/assign-flight` — assign an onward flight.
-- `POST /api/bags/{bag_tag}/transfer-confirm` — confirm transfer handling.
-- `POST /api/bags/{bag_tag}/loading-verify` — verify aircraft loading.
-- `GET /api/bags/{bag_tag}/history` — baggage event history.
-- `GET /api/bags/{bag_tag}/qr` — QR code as SVG.
-- `GET /api/users`, `POST /api/users`, `PATCH /api/users/{user_id}/active` — administrator user management.
-- `GET /api/audit` — administrator audit log.
+### Authentication
+- `POST /api/auth/login`
+- `GET /api/auth/me`
+- `POST /api/auth/logout`
+- `POST /api/auth/logout-all`
+- `POST /api/auth/change-password`
+- `POST /api/auth/admin-reset/{user_id}` (Admin only)
 
-All `/api/*` routes other than login require a bearer token. The HTML dashboard shell and `/health` are public; dashboard data requires login.
+### Users and audit
+- `GET /api/users` (Admin)
+- `POST /api/users` (Admin)
+- `PATCH /api/users/{user_id}/active` (Admin)
+- `GET /api/audit` (Admin)
 
-## Prototype scope and limitations
+### Flights
+- `GET /api/flights` (all authenticated roles)
+- `POST /api/flights` (Admin/Supervisor)
+- `PATCH /api/flights/{flight_id}` (Admin/Supervisor)
+- `DELETE /api/flights/{flight_id}` (Admin/Supervisor; blocked while bags are assigned)
 
-The application contains demonstration flight and baggage records. It is not connected to Ethiopian Airlines, SITA, airport scanners, passenger manifests, live flight feeds, baggage reconciliation systems, or interline baggage networks. Real integrations require authorized APIs, credentials, agreements, and operational testing. Before production use, complete a security review and establish database backups, monitoring, password reset and rotation, rate limiting, and operational access-control procedures.
+Flight departure values must be ISO-8601 timestamps with a timezone, for example `2026-12-24T18:30:00+03:00`.
 
+### Baggage operations
+- `GET /api/overview`
+- `GET /api/bags`
+- `POST /api/bags`
+- `POST /api/bags/{bag_tag}/assign-flight`
+- `POST /api/bags/{bag_tag}/transfer-confirm`
+- `POST /api/bags/{bag_tag}/loading-verify`
+- `GET /api/bags/{bag_tag}/history`
+- `GET /api/bags/{bag_tag}/qr`
+- `POST /api/scans`
+- `GET /api/scans`
+- `GET /api/alerts`
+- `POST /api/alerts/{alert_id}/resolve`
+- `POST /api/bags/{bag_tag}/prioritise`
+- `POST /api/risk/recalculate`
 
-## Verification notes
+### Offline scan upload
+`POST /api/sync/scans` accepts an authenticated JSON array (maximum 100 events per request). Each event requires a stable, unique `event_id`, `bag_tag`, `location`, `event`, and ISO-8601 `scanned_at`. Repeated `event_id` values are ignored, making retries safe.
 
-The integrated source was checked for Python syntax, JavaScript syntax, ZIP integrity, application startup with a local SQLite test database, login and role permissions, baggage registration, duplicate-tag handling, flight assignment, transfer confirmation, loading verification, history, QR generation, scans, and audit logging. These checks passed. A live connection to the Render PostgreSQL database was not available during this review, so PostgreSQL connectivity must still be confirmed on Render.
+Example:
+```json
+[
+  {
+    "event_id": "device-01-000045",
+    "bag_tag": "ET123456789",
+    "location": "Transfer Belt 2",
+    "event": "Bag scanned offline",
+    "scanned_at": "2026-12-24T14:20:00+03:00"
+  }
+]
+```
+
+This API is the server-side synchronization receiver. A complete offline-first mobile experience still requires a client-side PWA/service worker and IndexedDB queue in the browser; this backend release does not claim that browser-side offline queue has been implemented.
+
+## Roles
+- **Admin:** user administration, audit access, all operations.
+- **Supervisor:** flight management, risk recalculation, prioritisation, and operational workflows.
+- **Operator:** baggage scans, registration, assignment, transfer and loading workflow.
+
+## Important production boundary
+This is an enhanced prototype / pre-production foundation, **not a certified live airline baggage system**. It is not connected to Ethiopian Airlines, SITA WorldTracer, a DCS, BRS, passenger manifests, airport scanner networks, or live flight feeds. No airline or airport integration is implied.
+
+Before live airport use, the operator and airline must provide authorized API specifications, credentials, commercial/legal agreements, security approval, data-protection review, operational procedures, failover design, backup/restore testing, monitoring, and acceptance testing. SITA/DCS integration must be implemented against the actual authorized interface; it cannot be safely fabricated without those specifications.
+
+## Remaining production hardening
+- Login throttling currently uses process memory. For multi-instance or multi-worker production, move it to a shared Redis or database-backed limiter.
+- CORS should be configured with the exact trusted web origins only.
+- Add a real client-side PWA/service worker + IndexedDB offline queue and conflict-resolution UX.
+- Add formal Alembic migration scripts and a tested rollback strategy before frequent schema releases.
+- Configure managed database backups, restore drills, monitoring, alerting, TLS, secrets rotation, and incident response.
+- Add automated integration tests against the actual Render PostgreSQL service.
+- Complete independent penetration testing and airline operational acceptance before production.
+
+## Render checklist
+1. Confirm all three files are in the GitHub repository root.
+2. Confirm `DATABASE_URL`, `SECRET_KEY`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD` are set in the Render Web Service environment.
+3. Ensure `SECRET_KEY` is 32+ characters and initial `ADMIN_PASSWORD` is 12+ characters.
+4. Set the build/start/health-check commands above.
+5. Deploy and verify `/health` returns `status: ok` and `database: connected`.
+6. Sign in, create a non-admin test account, and validate role restrictions and baggage workflows.
+
