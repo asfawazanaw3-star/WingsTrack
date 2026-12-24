@@ -4,6 +4,15 @@
 
 WingsTrack is a single-application baggage connection monitoring and handling prototype. It uses one FastAPI service and keeps all application files in the repository root.
 
+
+## v3.10.0 — Clearer main actions
+
+- Expanded the dashboard's main action area to eight direct actions: Scan a bag, Find a bag, Flight information, Risk alerts, Register a bag, Bag journey, Assign / transfer / load, and Recent scans.
+- Each action jumps to its existing workflow section; this release does not introduce new backend endpoints or claim new airline-system integrations.
+- Reflowed the action area into four columns on wider screens and two columns on mobile for easier tapping and reading.
+- Added visible keyboard-focus styling to the quick-action buttons.
+- Existing API routes, authentication, roles, database tables, and stored operational records are unchanged by this UI-only patch.
+
 ## Role-based workspaces
 
 - **Admin:** full system and operational overview, user management, account activation, and audit log.
