@@ -1,6 +1,15 @@
-# WingsTrack — Compact Operations and Expandable History Release
+# WingsTrack — Balanced Dashboard Layout Release
 
-## v3.13.0 — Compact operations interface and expandable History
+## v3.14.0 — Balanced dashboard layout and collapsed History
+
+- Rebuilt the lower dashboard layout so Register a Bag and Onward Flight Schedule sit side by side on desktop.
+- History is now a collapsed-by-default expandable panel; it opens only when selected.
+- Bag Operations spans the full dashboard width below those panels.
+- On narrow/mobile screens, panels stack into one column.
+- Preserved history search, filters, refresh, bag workflow, and existing data/API behavior.
+- UI-only change; no database schema or stored records are modified.
+
+
 
 - Reduced desktop vertical spacing, panel padding, headings, KPI cards, action buttons and table density so the main operational workspace uses the available screen more efficiently.
 - Corrected the mobile navigation CSS so the labelled slide-out drawer, backdrop and close behaviour use one consistent state.
