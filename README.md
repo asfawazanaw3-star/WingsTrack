@@ -1,4 +1,14 @@
-# WingsTrack — Account Recovery and Intelligent Connection Decision Release
+# WingsTrack — Simplified Operations and Unified History Release
+
+## v3.12.0 — Simplified interface and unified History
+
+- Consolidated scan activity and administrator audit activity into one **History** page with a search box and activity-type filter.
+- Removed separate Scan history and Activity log navigation entries to reduce menu length and duplicated screens.
+- Kept the per-bag timeline inside Bag handling, where staff can see the full event sequence for the selected bag.
+- Added a role-aware `/api/history` read endpoint: Operators see only baggage activity for bags assigned to them; Supervisors see operational baggage activity; Admins additionally see system audit activity.
+- Retained existing scan, baggage, account, flight, alert, and audit records. No database schema migration or deletion of existing data is introduced.
+- This release focuses on reducing visual complexity and navigation length; it does not add external airline or airport integrations.
+
 
 **Intelligent Baggage Connection & Tracking System**
 
