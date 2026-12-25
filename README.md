@@ -1,4 +1,12 @@
-# WingsTrack — Simplified Operations and Unified History Release
+# WingsTrack — Compact Operations and Expandable History Release
+
+## v3.13.0 — Compact operations interface and expandable History
+
+- Reduced desktop vertical spacing, panel padding, headings, KPI cards, action buttons and table density so the main operational workspace uses the available screen more efficiently.
+- Corrected the mobile navigation CSS so the labelled slide-out drawer, backdrop and close behaviour use one consistent state.
+- Replaced the long History table with compact, collapsed activity rows. Selecting a row expands its description, location/method, user and UTC time. Search and activity-type filtering remain available.
+- Preserved the unified History API and role-based access; this is a presentation-only change with no database schema or stored-record changes.
+- Kept the eight main quick actions and the bag-specific journey timeline.
 
 ## v3.12.0 — Simplified interface and unified History
 
